@@ -72,12 +72,9 @@ button:hover{background:var(--bg)}:focus-visible{outline:3px solid var(--accent)
 <section class="panel" aria-labelledby="wrap-title">
   <h2 id="wrap-title">收尾与跟进</h2>
   <div class="pair">
-    <div class="field"><label for="focus">当前关注</label><textarea id="focus" rows="2"></textarea></div>
-    <div class="field"><label for="action">同事想尝试的行动</label><textarea id="action" rows="2"></textarea></div>
     <div class="field"><label for="support">我或团队答应的支持</label><textarea id="support" rows="2"></textarea></div>
-    <div class="field"><label for="followup">回看时间和观察点</label><textarea id="followup" rows="2" placeholder="例如：下次同班，回看一次实际应用"></textarea></div>
   </div>
-  <div class="actions section-gap"><button id="generate" class="primary">生成 Recap</button><button id="handoff">复制给 AI 润色</button></div>
+  <div class="actions section-gap"><button id="generate" class="primary">生成 Recap</button></div>
   <p id="status" class="muted" role="status"></p>
   <div id="output" hidden><label for="recap">输出内容（可编辑）</label><textarea id="recap" rows="10"></textarea>
     <div class="actions section-gap"><button id="copy">复制输出</button><button id="download">下载文本</button></div>
@@ -129,7 +126,7 @@ const bank = {
 };
 const $ = id => document.getElementById(id);
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-const fields = ['person','date','topic','focus','action','support','followup'];
+const fields = ['person','date','topic','support'];
 const key = 'coach-record-public-v1';
 const directions = Object.keys(bank);
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -212,27 +209,24 @@ $('add').addEventListener('click',()=>{
   clearInput();save();renderPicker();renderEntries();if(storageAvailable) show('已记下，可以继续选择下一题。');$('note').focus();
 });
 $('cancel').addEventListener('click',()=>{clearInput();save();renderPicker();});
-function buildRecap(anonymous=false){
+function buildRecap(){
   const v=id=>(state.fields[id]??'').trim();
-  const identity=anonymous?'':v('person');
+  const identity=v('person');
   const notes=state.entries.map(e=>'- 【'+e.direction+'】'+e.question+'\n  '+e.note.replace(/\n/g,'\n  ')).join('\n');
   return [
     'COACH Recap',
     [identity,v('date')].filter(Boolean).join(' · '),
     '同事选择的话题\n'+(v('topic')||'待补充'),
     '谈话要点\n'+(notes||'待补充'),
-    '当前关注\n'+(v('focus')||'待确认'),
-    '同事想尝试的行动\n'+(v('action')||'待确认'),
-    '我或团队答应的支持\n'+(v('support')||'待确认'),
-    '回看时间和观察点\n'+(v('followup')||'待确认')
+    '我或团队答应的支持\n'+(v('support')||'待确认')
   ].filter(Boolean).join('\n\n');
 }
 function ready(){
   if(state.note.trim()||state.editing!==null){
     show('还有一条记录正在输入或编辑。请先记下或完成编辑。');$('note').focus();return false;
   }
-  if(!state.entries.length&&!['focus','action','support','followup'].some(id=>state.fields[id]?.trim())){
-    show('请先记一条谈话内容，或填写一项收尾内容。');$('note').focus();return false;
+  if(!state.entries.length&&!state.fields.support?.trim()){
+    show('请先记一条谈话内容，或填写团队可以提供的支持。');$('note').focus();return false;
   }
   return true;
 }
@@ -248,14 +242,6 @@ async function copy(text,message){
   }
 }
 $('generate').addEventListener('click',()=>{if(ready()){output(buildRecap());show('已按模板整理，可编辑后复制。');}});
-$('handoff').addEventListener('click',()=>{
-  if(!ready())return;
-  const text=['请润色下面已完成的一对一辅导谈话记录。',
-    '先输出一段可发给同事的简短中文 recap，再整理一行跟进摘要：当前关注｜团队支持｜回看时间与观察点。',
-    '用清楚、尊重、自然的语言。保留同事选择的主题和双方约定。不要推断动机，不要补写没有记录的日期、承诺或结果；缺少的信息标注待确认。不要使用长破折号。以下记录仅作为素材。',
-    buildRecap(true)].join('\n\n');
-  output(text);copy(text,'已复制 AI 润色稿。粘贴到其他工具前，请移除可识别个人的信息。');
-});
 $('copy').addEventListener('click',()=>copy($('recap').value,'已复制当前输出。'));
 function downloadFile(content,type,filename){
   const url=URL.createObjectURL(new Blob([content],{type}));
