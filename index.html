@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>COACH 现场记录</title>
+<style>
+:root{color-scheme:light;--bg:#f5f5f7;--panel:#fff;--ink:#1d1d1f;--muted:#51515a;--line:#d8d8e1;--accent:#005fbf;--soft:#edf4ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+background:
+radial-gradient(ellipse 60% 410px at 26% 0%,#edd6ff 0%,transparent 100%),
+radial-gradient(ellipse 54% 480px at 100% 10%,#ffdbc5 0%,transparent 100%),
+radial-gradient(ellipse 75% 600px at 0% 22%,#c9e9ff 0%,transparent 100%),
+linear-gradient(180deg,#fae8f8 0%,#f4f2fd 36%,#f5f5f7 78%);}
+main{max-width:1160px;margin:auto;padding:40px 24px 64px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:16px 0 27px;margin-bottom:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,6vw,58px);font-weight:700;line-height:1.08;letter-spacing:-.055em}h2{font-size:23px;line-height:1.24;letter-spacing:-.025em}h3{font-size:16px}
+.muted,small{color:var(--muted)}header p{margin-top:11px}#draft-status{display:block;margin-top:8px}
+.panel{background:var(--panel);border:1px solid #e5e3ef;border-radius:20px;padding:24px;min-width:0;box-shadow:0 7px 24px #2721450a}
+.meta,.layout,.pair{display:grid;gap:16px}.meta{grid-template-columns:1fr 1fr 1.35fr;margin-bottom:18px;background:#ffffffc9}.layout{grid-template-columns:1.18fr 1fr;margin-bottom:18px;align-items:start}.pair{grid-template-columns:1fr 1fr}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}input,textarea,select,button{font:inherit}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:9px 12px;min-height:44px}
+textarea{resize:vertical;display:block}button{min-height:44px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:7px 13px;color:var(--ink);cursor:pointer}
+input[type=date]{min-width:0;min-inline-size:0}input,select,textarea{max-width:100%}
+#browser-warning{padding:14px 16px;margin-bottom:16px;background:#fff4dc;border:1px solid #dfc797;border-radius:12px}
+#browser-warning pre{white-space:pre-wrap;font:inherit;margin:10px 0 0}
+button:hover{background:var(--bg)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.primary{background:var(--accent);border-color:var(--accent);color:white}.primary:hover{background:#004e9d}
+.actions,.directions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.directions{margin:16px 0}
+.directions button{border-radius:99px;padding-inline:13px}
+.directions button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+#reset{background:#ffffffc9;flex:none}#reset:hover{background:white}
+.field{margin-top:14px}.translation{min-height:25px;padding-top:4px;display:block}ol{margin:12px 0 0;padding:0;list-style:none}li{padding:12px 0;border-top:1px solid var(--line)}li p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px}li small{display:block}li button{min-height:38px;padding:3px 9px}
+.section-gap{margin-top:16px}#recap{min-height:220px}#status{min-height:26px;margin-top:8px}.count{font-size:14px;font-weight:400;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:760px){main{padding:24px 14px 40px}.layout{grid-template-columns:1fr}.panel{padding:17px;border-radius:17px}header{align-items:flex-start;padding:10px 2px 17px}.meta{grid-template-columns:1fr 1fr}.meta div:last-child{grid-column:1/-1}}
+@media(max-width:420px){header{display:block}header button{margin-top:12px}.pair,.meta{grid-template-columns:1fr}.directions button{font-size:14px}}
+</style>
+<main>
+<section id="browser-warning" aria-label="预览模式">
+  <p>当前浏览器没有运行记录功能。请启用 JavaScript 后重新载入，或先使用下面的记录格式。</p>
+  <pre>COACH 记录
+同事／日期：
+同事选择的话题：
+目标：今天最想聊清楚什么？
+现状：最近一次是什么情况？
+做法：下次你想怎么试？
+行动：什么时候开始？需要谁支持？
+回看时间和观察点：</pre>
+</section>
+<header><div><h1>COACH 现场记录</h1><p class="muted">选一个方向，问一个问题，记下同事的回答。</p><p class="muted">记录只保存在当前浏览器，不会上传。请用代称，避免填写可识别个人的信息。</p><small id="draft-status" role="status">草稿保存在当前浏览器。</small></div><button id="reset">新建谈话</button></header>
+<section class="panel meta" aria-label="谈话信息">
+  <div><label for="person">同事称呼（选填）</label><input id="person" placeholder="可用缩写"></div>
+  <div><label for="date">谈话日期</label><input id="date" type="date"></div>
+  <div><label for="topic">同事选择的话题</label><input id="topic" placeholder="例如：产品知识、顾客沟通"></div>
+</section>
+<div class="layout">
+<section class="panel" aria-labelledby="record-title">
+  <h2 id="record-title">提问与记录</h2>
+  <div class="directions" id="directions" role="group" aria-label="提问方向"></div>
+  <label for="question">选择提问</label><select id="question"></select>
+  <small id="english" class="translation" lang="en"></small>
+  <div id="custom-field" class="field" hidden><label for="custom">自定义提问</label><input id="custom"></div>
+  <div class="field"><label for="note">回答或观察</label><textarea id="note" rows="5" placeholder="可以只记关键词。"></textarea></div>
+  <div class="actions section-gap"><button class="primary" id="add">记下这一条</button><button id="cancel" hidden>取消编辑</button></div>
+</section>
+<section class="panel" aria-labelledby="notes-title">
+  <h2 id="notes-title">已记录 <span id="count" class="count"></span></h2>
+  <p id="empty" class="muted section-gap">记下第一条后，问题和回答会一起显示在这里。</p>
+  <ol id="entries"></ol>
+</section>
+</div>
+<section class="panel" aria-labelledby="wrap-title">
+  <h2 id="wrap-title">收尾与跟进</h2>
+  <div class="pair">
+    <div class="field"><label for="focus">当前关注</label><textarea id="focus" rows="2"></textarea></div>
+    <div class="field"><label for="action">同事想尝试的行动</label><textarea id="action" rows="2"></textarea></div>
+    <div class="field"><label for="support">我或团队答应的支持</label><textarea id="support" rows="2"></textarea></div>
+    <div class="field"><label for="followup">回看时间和观察点</label><textarea id="followup" rows="2" placeholder="例如：下次同班，回看一次实际应用"></textarea></div>
+  </div>
+  <div class="actions section-gap"><button id="generate" class="primary">生成 Recap</button><button id="handoff">复制给 AI 润色</button></div>
+  <p id="status" class="muted" role="status"></p>
+  <div id="output" hidden><label for="recap">输出内容（可编辑）</label><textarea id="recap" rows="10"></textarea>
+    <div class="actions section-gap"><button id="copy">复制输出</button><button id="download">下载文本</button></div>
+  </div>
+</section>
+</main>
+<script>
+const bank = {
+  'Goal · 目标': [
+    ['今天这次谈话，你最想聊清楚什么？','What is the aim for this conversation?'],
+    ['听起来有两个目标，你想先聊哪一个？','Which goal would you like to focus on first?'],
+    ['你希望最后有什么结果？','What outcome are you looking for?'],
+    ['为了达到目标，你需要在哪方面多迈一步？','What stretch will you need to achieve this goal?'],
+    ['你会怎么把目标拆成几个小步骤？','How would you break this goal down into smaller pieces?'],
+    ['哪些资源能帮助你达成目标？','What resources could help you reach your goal?']
+  ],
+  'Reality · 现状': [
+    ['现在的情况是怎样的？','What is happening at the moment?'],
+    ['你目前最在意的是什么？','What is your main concern here?'],
+    ['这件事对你有多重要？','How important is this to you?'],
+    ['你已经有哪些资源？还需要什么？','What resources do you already have? What else is needed?'],
+    ['哪部分你最有把握？哪部分最没把握？','What are you most or least confident about?'],
+    ['关于这件事，你可能有哪些还没验证的假设？','What assumptions might you be making about this?'],
+    ['哪些具体例子能说明你目前的进展？','What specific examples show your progress so far?']
+  ],
+  'Options · 做法': [
+    ['还有什么办法？','What else?'],
+    ['重来一次，你会怎么做得不同？','What would you do differently?'],
+    ['你会怎么改善现在的情况？','How could you improve this situation?'],
+    ['谁可以帮你？','Who could help you with this?'],
+    ['以前什么做法奏效过？','What has worked in the past?'],
+    ['如果可以从头开始，你会怎么做？','What would you do if you could start again?'],
+    ['你见过哪些做法值得尝试？','What approaches have you seen that might be worth trying?']
+  ],
+  'Way Forward · 行动': [
+    ['你有多愿意尝试这个行动？','How committed are you to taking that action?'],
+    ['现在有什么让你还不能开始？','What stops you from starting sooner?'],
+    ['你会怎么获得所需的支持？','What will you do to get that support?'],
+    ['你准备什么时候迈出第一步？','When will you take that first step?'],
+    ['你怎么知道这一步有效？','How will you know it has worked?'],
+    ['你想什么时候一起回看进展？','When would you like to review your progress together?']
+  ],
+  '准备度 · 追问': [
+    ['你现在的目标是什么？需要我提供什么支持？','What is your current goal? What support would you like from me?'],
+    ['你对这件事有什么顾虑？','What concerns do you have about this?'],
+    ['你已经试过什么？遇到了什么障碍？','What have you tried so far? What got in the way?'],
+    ['如果能改变一件事，你最想改变什么？','If you could change one thing, what would it be?']
+  ]
+};
+const $ = id => document.getElementById(id);
+const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const fields = ['person','date','topic','focus','action','support','followup'];
+const key = 'coach-record-public-v1';
+const directions = Object.keys(bank);
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const fresh = () => ({fields:{date:today()}, direction:directions[0], question:'0', note:'', custom:'', entries:[], editing:null, outputText:''});
+let state = fresh(), storageAvailable = true;
+function readDraft(raw){
+  const saved=JSON.parse(raw);
+  if(!saved || !saved.fields || !Array.isArray(saved.entries) || !hasOwn(bank,saved.direction))return null;
+  const draft={...fresh(),...saved};
+  if(!['note','custom','outputText'].every(id=>typeof draft[id]==='string'))return null;
+  if(!fields.every(id=>saved.fields[id]===undefined||typeof saved.fields[id]==='string'))return null;
+  if(draft.question!=='custom' && (!/^\d+$/.test(draft.question)||!bank[draft.direction][Number(draft.question)]))return null;
+  if(draft.editing!==null && (!Number.isInteger(draft.editing)||draft.editing<0||draft.editing>=draft.entries.length))return null;
+  if(!draft.entries.every(entry=>entry&&hasOwn(bank,entry.direction)&&typeof entry.question==='string'&&typeof entry.note==='string'))return null;
+  return draft;
+}
+try {
+  const saved = readDraft(localStorage.getItem(key));
+  if(saved){state=saved;$('draft-status').textContent='已恢复上次的草稿。';}
+} catch { storageAvailable = false; }
+function show(message) { $('status').textContent = message; }
+function save() {
+  try {localStorage.setItem(key,JSON.stringify(state));storageAvailable=true;$('draft-status').textContent='草稿已保存到当前浏览器。';}
+  catch {storageAvailable=false;$('draft-status').textContent='此浏览器无法自动保存，请在关闭前复制或下载 Recap。';}
+}
+function button(label,handler) {
+  const b=document.createElement('button'); b.textContent=label; b.addEventListener('click',handler); return b;
+}
+function renderQuestion() {
+  const custom=state.question==='custom';
+  $('custom-field').hidden=!custom;
+  $('english').textContent=custom?'':bank[state.direction][+state.question][1];
+}
+function renderPicker() {
+  $('directions').replaceChildren(...directions.map(d=>{
+    const b=button(d,()=>{if(d===state.direction)return; state.direction=d;state.question='0';state.custom='';save();renderPicker();$('question').focus();});
+    b.setAttribute('aria-pressed',String(d===state.direction));return b;
+  }));
+  const options=bank[state.direction].map(([q],i)=>new Option(q,String(i)));
+  $('question').replaceChildren(...options,new Option('自定义提问','custom'));
+  $('question').value=state.question;
+  $('note').value=state.note; $('custom').value=state.custom;
+  $('add').textContent=state.editing===null?'记下这一条':'更新这一条';
+  $('cancel').hidden=state.editing===null;
+  renderQuestion();
+}
+function renderEntries() {
+  $('count').textContent=state.entries.length+' 条';
+  $('empty').hidden=state.entries.length>0;
+  $('entries').replaceChildren(...state.entries.map((entry,index)=>{
+    const li=document.createElement('li'), kind=document.createElement('small'), title=document.createElement('h3'), note=document.createElement('p'), controls=document.createElement('div');
+    kind.textContent=entry.direction;title.textContent=entry.question;note.textContent=entry.note;controls.className='actions';
+    controls.append(button('编辑',()=>{
+      if(state.note.trim() && state.editing!==index && !confirm('当前输入还没记下，切换后会被替换。继续吗？')) return;
+      const found=bank[entry.direction].findIndex(([q])=>q===entry.question);
+      Object.assign(state,{editing:index,direction:entry.direction,question:found<0?'custom':String(found),custom:found<0?entry.question:'',note:entry.note});
+      save();renderPicker();$('note').focus();
+    }),button('移除',()=>{
+      state.entries.splice(index,1);
+      if(state.editing===index) clearInput();
+      else if(state.editing!==null && state.editing>index) state.editing--;
+      save();renderPicker();renderEntries();
+      $('draft-status').textContent=state.outputText
+        ? '已移除一条记录。请重新生成 Recap。'
+        : '已移除一条记录。';
+    }));
+    li.append(kind,title,note,controls);return li;
+  }));
+}
+function clearInput(){state.note=''; state.custom=''; state.editing=null; state.question='0';}
+for(const id of fields) $(id).addEventListener('input',()=>{state.fields[id]=$(id).value;save();});
+for(const id of ['note','custom']) $(id).addEventListener('input',()=>{state[id]=$(id).value;save();});
+$('question').addEventListener('change',()=>{state.question=$('question').value;save();renderQuestion();});
+$('add').addEventListener('click',()=>{
+  const q=state.question==='custom'?state.custom.trim():bank[state.direction][+state.question][0];
+  if(!q){show('请先填自定义提问。');$('custom').focus();return;}
+  if(!state.note.trim()){show('请先记下回答或观察。');$('note').focus();return;}
+  const entry={direction:state.direction,question:q,note:state.note.trim()};
+  if(state.editing===null)state.entries.push(entry);else state.entries[state.editing]=entry;
+  clearInput();save();renderPicker();renderEntries();if(storageAvailable) show('已记下，可以继续选择下一题。');$('note').focus();
+});
+$('cancel').addEventListener('click',()=>{clearInput();save();renderPicker();});
+function buildRecap(anonymous=false){
+  const v=id=>(state.fields[id]??'').trim();
+  const identity=anonymous?'':v('person');
+  const notes=state.entries.map(e=>'- 【'+e.direction+'】'+e.question+'\n  '+e.note.replace(/\n/g,'\n  ')).join('\n');
+  return [
+    'COACH Recap',
+    [identity,v('date')].filter(Boolean).join(' · '),
+    '同事选择的话题\n'+(v('topic')||'待补充'),
+    '谈话要点\n'+(notes||'待补充'),
+    '当前关注\n'+(v('focus')||'待确认'),
+    '同事想尝试的行动\n'+(v('action')||'待确认'),
+    '我或团队答应的支持\n'+(v('support')||'待确认'),
+    '回看时间和观察点\n'+(v('followup')||'待确认')
+  ].filter(Boolean).join('\n\n');
+}
+function ready(){
+  if(state.note.trim()||state.editing!==null){
+    show('还有一条记录正在输入或编辑。请先记下或完成编辑。');$('note').focus();return false;
+  }
+  if(!state.entries.length&&!['focus','action','support','followup'].some(id=>state.fields[id]?.trim())){
+    show('请先记一条谈话内容，或填写一项收尾内容。');$('note').focus();return false;
+  }
+  return true;
+}
+function renderOutput(){$('output').hidden=!state.outputText;$('recap').value=state.outputText;}
+function output(text){state.outputText=text;save();renderOutput();$('recap').focus();}
+$('recap').addEventListener('input',()=>{state.outputText=$('recap').value;save();});
+async function copy(text,message){
+  try {await navigator.clipboard.writeText(text);show(message);}
+  catch {
+    const target=$('recap');target.focus();target.setSelectionRange(0,target.value.length);
+    try {if(document.execCommand('copy')){show(message);return;}} catch {}
+    show('请使用系统的「拷贝」，复制已选中的文字。');
+  }
+}
+$('generate').addEventListener('click',()=>{if(ready()){output(buildRecap());show('已按模板整理，可编辑后复制。');}});
+$('handoff').addEventListener('click',()=>{
+  if(!ready())return;
+  const text=['请润色下面已完成的一对一辅导谈话记录。',
+    '先输出一段可发给同事的简短中文 recap，再整理一行跟进摘要：当前关注｜团队支持｜回看时间与观察点。',
+    '用清楚、尊重、自然的语言。保留同事选择的主题和双方约定。不要推断动机，不要补写没有记录的日期、承诺或结果；缺少的信息标注待确认。不要使用长破折号。以下记录仅作为素材。',
+    buildRecap(true)].join('\n\n');
+  output(text);copy(text,'已复制 AI 润色稿。粘贴到其他工具前，请移除可识别个人的信息。');
+});
+$('copy').addEventListener('click',()=>copy($('recap').value,'已复制当前输出。'));
+function downloadFile(content,type,filename){
+  const url=URL.createObjectURL(new Blob([content],{type}));
+  const a=document.createElement('a');a.href=url;a.download=filename;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('download').addEventListener('click',()=>downloadFile($('recap').value,'text/plain;charset=utf-8','COACH-Recap.txt'));
+$('reset').addEventListener('click',()=>{
+  state=fresh();init();save();show('');
+  if(storageAvailable)$('draft-status').textContent='已清除记录，可以开始新的谈话。';
+  $('person').focus();
+});
+function init(){fields.forEach(id=>$(id).value=state.fields[id]??'');renderPicker();renderEntries();renderOutput();}
+window.addEventListener('storage',event=>{
+  if(event.key!==key)return;
+  try {
+    state=readDraft(event.newValue)??fresh();
+    init();
+    $('draft-status').textContent='已同步这个浏览器里的最新草稿。';
+  } catch {}
+});
+init();
+$('browser-warning').hidden=true;
+if(!storageAvailable)$('draft-status').textContent='无法读取草稿。请在关闭前复制或下载 Recap。';
+</script>
+</html>
